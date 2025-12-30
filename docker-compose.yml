@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Redis untuk session
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # Database PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # Aplikasi web (bisa di-scale)
+  web:
+    build: ./server
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://user:password@postgres:5432/mydb
+    depends_on:
+      - redis
+      - postgres
+
+  # Load balancer Nginx
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx-config/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - web
